@@ -25,55 +25,7 @@
       },
     };
   </script>
-  <style>
-    html, body { background: #060913; }
-    body { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; }
-    .bg-layers {
-      position: fixed; inset: 0; z-index: -1; overflow: hidden; background: #060913;
-    }
-    .bg-layers::before {
-      content: ""; position: absolute; inset: 0;
-      background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
-      background-size: 24px 24px;
-    }
-    .orb {
-      position: absolute; border-radius: 9999px; filter: blur(90px); opacity: 0.12;
-    }
-    .orb-cyan { width: 520px; height: 520px; background: #06b6d4; top: -120px; left: -120px; }
-    .orb-violet { width: 600px; height: 600px; background: #6366f1; bottom: -160px; right: -160px; }
-    .glass {
-      background: rgba(15, 23, 42, 0.8);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-top-color: rgba(255, 255, 255, 0.2);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-    }
-    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
-    .fade-in { animation: fadeIn 0.45s ease both; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; animation: fadeIn 0.4s ease both; }
-    .quest-tab.active { border-color: rgba(56,189,248,0.6); box-shadow: 0 0 24px rgba(56,189,248,0.25); }
-    .chip { transition: all 0.2s ease; }
-    .chip:hover { transform: translateY(-1px); }
-    .node-dot { transition: all 0.4s ease; }
-    .node-dot.done { background: #10b981; border-color: #10b981; box-shadow: 0 0 18px rgba(16,185,129,0.5); }
-    .node-dot.current { border-color: #38bdf8; box-shadow: 0 0 18px rgba(56,189,248,0.5); }
-    .packet { transition: left 0.9s cubic-bezier(.4,.1,.2,1); }
-    .flag-hit { outline: 2px solid #f59e0b; outline-offset: 3px; }
-    .toast {
-      transform: translateY(20px); opacity: 0; transition: all 0.4s ease;
-    }
-    .toast.show { transform: translateY(0); opacity: 1; }
-    .drawer { transform: translateX(100%); transition: transform 0.35s ease; }
-    .drawer.open { transform: translateX(0); }
-    .sql-inj { color: #fb7185; font-weight: 700; background: rgba(251,113,133,0.12); border-radius: 4px; padding: 0 2px; }
-    .sql-kw { color: #38bdf8; }
-    .bar-fill { transition: width 0.5s ease, background-color 0.5s ease; }
-    .switch input:checked + .track { background: #10b981; }
-    .switch input:checked + .track .knob { transform: translateX(20px); }
-  </style>
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body class="min-h-screen text-slate-200 antialiased">
   <div class="bg-layers" aria-hidden="true">
@@ -85,7 +37,6 @@
   <header class="sticky top-0 z-40 border-b border-white/5 bg-[#060913]/70 backdrop-blur-xl">
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
       <a href="#top" class="flex items-center gap-3">
-        <!-- Custom shield/lock SVG emblem -->
         <svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true">
           <defs>
             <linearGradient id="shieldG" x1="0" y1="0" x2="1" y2="1">
@@ -175,7 +126,6 @@
       <header class="glass rounded-3xl p-6">
         <div class="flex items-start gap-4">
           <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-rose-500/15 ring-1 ring-rose-400/30">
-            <!-- Badge: database lock -->
             <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
               <ellipse cx="20" cy="10" rx="13" ry="5" fill="#fb7185"/>
               <path d="M7 10 V22 C7 25 12.8 27.5 20 27.5 C27.2 27.5 33 25 33 22 V10" fill="none" stroke="#fb7185" stroke-width="2.5"/>
@@ -187,7 +137,6 @@
             <h2 class="text-2xl font-extrabold text-white">Quest 1: Login Flaws (SQL Injection)</h2>
           </div>
         </div>
-        <!-- 1. Big picture -->
         <div class="mt-6 grid gap-4 md:grid-cols-2">
           <div>
             <p class="text-sm font-semibold text-cyan-300">The Big Picture</p>
@@ -200,7 +149,6 @@
         </div>
       </header>
 
-      <!-- 2. How it works -->
       <div class="glass rounded-3xl p-6">
         <p class="text-sm font-semibold text-cyan-300">How It Works (Step-by-Step)</p>
         <ol class="mt-4 grid gap-3 md:grid-cols-3">
@@ -210,7 +158,6 @@
         </ol>
       </div>
 
-      <!-- 3. Sandbox -->
       <div class="glass rounded-3xl p-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <p class="text-sm font-semibold text-cyan-300">Interactive Sandbox</p>
@@ -227,11 +174,11 @@
           <div>
             <div class="space-y-3">
               <div>
-                <label class="mb-1 block text-xs uppercase tracking-widest text-slate-400">Username</label>
+                <label class="mb-1 block text-xs uppercase tracking-widest text-slate-400" for="sqlUser">Username</label>
                 <input id="sqlUser" type="text" value="alice" class="w-full rounded-xl border border-white/10 bg-[#060913] px-4 py-3 mono text-slate-100 outline-none focus:border-cyan-400" />
               </div>
               <div>
-                <label class="mb-1 block text-xs uppercase tracking-widest text-slate-400">Password</label>
+                <label class="mb-1 block text-xs uppercase tracking-widest text-slate-400" for="sqlPass">Password</label>
                 <input id="sqlPass" type="text" value="wonderland" class="w-full rounded-xl border border-white/10 bg-[#060913] px-4 py-3 mono text-slate-100 outline-none focus:border-cyan-400" />
               </div>
               <button id="loginBtn" class="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 px-4 py-3 font-bold text-white shadow-lg hover:brightness-110 transition">Log In</button>
@@ -242,7 +189,7 @@
               <button class="payload chip rounded-full border border-rose-400/40 bg-rose-400/10 px-3 py-1.5 text-sm text-rose-200" data-user="' OR '1'='1" data-pass="anything">' OR '1'='1</button>
               <button class="payload chip rounded-full border border-rose-400/40 bg-rose-400/10 px-3 py-1.5 text-sm text-rose-200" data-user="admin'--" data-pass="x">admin'--</button>
             </div>
-            <div id="sqlResult" class="mt-5 rounded-2xl border border-white/10 bg-[#060913] p-4 text-sm min-h-[60px]">
+            <div id="sqlResult" class="mt-5 min-h-[60px] rounded-2xl border border-white/10 bg-[#060913] p-4 text-sm">
               <span class="text-slate-500">Press Log In or pick a payload.</span>
             </div>
           </div>
@@ -253,11 +200,10 @@
           </div>
         </div>
         <div class="mt-6">
-          <button class="complete-quest rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-300 hover:bg-emerald-400/20 transition" data-quest="1">Mark Quest 1 Complete (+100 XP)</button>
+          <button class="complete-quest rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-300 transition hover:bg-emerald-400/20" data-quest="1">Mark Quest 1 Complete (+100 XP)</button>
         </div>
       </div>
 
-      <!-- 4. Takeaway -->
       <div class="glass rounded-3xl border-emerald-400/20 p-6">
         <p class="flex items-center gap-2 text-sm font-bold text-emerald-300"><i data-lucide="shield-check" class="h-4 w-4"></i> What You Just Learned</p>
         <p class="mt-2 text-slate-300"><strong class="text-white">Defense rule:</strong> never paste user input into SQL text. Use parameterized (prepared) queries so input is always treated as data, never as commands.</p>
@@ -277,7 +223,6 @@
       <header class="glass rounded-3xl p-6">
         <div class="flex items-start gap-4">
           <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-rose-500/15 ring-1 ring-rose-400/30">
-            <!-- Badge: envelope with hook -->
             <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
               <rect x="5" y="10" width="30" height="21" rx="3" fill="none" stroke="#fb7185" stroke-width="2.5"/>
               <path d="M6 12 L20 23 L34 12" fill="none" stroke="#fb7185" stroke-width="2.5"/>
@@ -315,16 +260,16 @@
         <p class="mt-1 text-sm text-slate-400">Click any highlighted suspicious element in the emails to inspect the clue.</p>
         <div class="mt-5 grid gap-4 lg:grid-cols-5">
           <div id="inbox" class="space-y-2 lg:col-span-2"></div>
-          <div class="rounded-2xl border border-white/10 bg-[#060913] p-5 lg:col-span-3 min-h-[260px]" id="emailView">
+          <div id="emailView" class="min-h-[260px] rounded-2xl border border-white/10 bg-[#060913] p-5 lg:col-span-3">
             <p class="text-slate-500">Select an email from the inbox to read it.</p>
           </div>
         </div>
         <div class="mt-5 rounded-2xl border border-white/10 bg-[#060913] p-4">
-          <p class="text-xs uppercase tracking-widest text-slate-400">Clues found: <span id="clueCount" class="mono text-amber-300">0</span> / 6</p>
+          <p class="text-xs uppercase tracking-widest text-slate-400">Clues found: <span id="clueCount" class="mono text-amber-300">0</span> / 7</p>
           <ul id="clueList" class="mt-2 space-y-1 text-sm text-slate-300"></ul>
         </div>
         <div class="mt-6">
-          <button class="complete-quest rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-300 hover:bg-emerald-400/20 transition" data-quest="2">Mark Quest 2 Complete (+100 XP)</button>
+          <button class="complete-quest rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-300 transition hover:bg-emerald-400/20" data-quest="2">Mark Quest 2 Complete (+100 XP)</button>
         </div>
       </div>
 
@@ -347,7 +292,6 @@
       <header class="glass rounded-3xl p-6">
         <div class="flex items-start gap-4">
           <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-cyan-500/15 ring-1 ring-cyan-400/30">
-            <!-- Badge: packet arrow -->
             <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
               <rect x="4" y="13" width="10" height="14" rx="2" fill="#38bdf8"/>
               <rect x="26" y="13" width="10" height="14" rx="2" fill="#38bdf8" opacity="0.6"/>
@@ -398,7 +342,7 @@
           <div class="absolute right-[8%] top-1/2 -translate-y-1/2 text-center">
             <i data-lucide="database" class="mx-auto h-6 w-6 text-slate-300"></i><p class="mt-1 text-[11px] text-slate-400">Server DB</p>
           </div>
-          <div id="packet" class="packet absolute top-1/2 -translate-y-1/2 left-[8%] mono rounded-md bg-cyan-400 px-2 py-0.5 text-[11px] font-bold text-slate-900 opacity-0">REQ</div>
+          <div id="packet" class="packet mono absolute left-[8%] top-1/2 -translate-y-1/2 rounded-md bg-cyan-400 px-2 py-0.5 text-[11px] font-bold text-slate-900 opacity-0">REQ</div>
         </div>
         <div class="mt-4 grid gap-4 md:grid-cols-2">
           <div class="rounded-2xl border border-white/10 bg-[#060913] p-4">
@@ -412,7 +356,7 @@
           </div>
         </div>
         <div class="mt-6">
-          <button class="complete-quest rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-300 hover:bg-emerald-400/20 transition" data-quest="3">Mark Quest 3 Complete (+100 XP)</button>
+          <button class="complete-quest rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-300 transition hover:bg-emerald-400/20" data-quest="3">Mark Quest 3 Complete (+100 XP)</button>
         </div>
       </div>
 
@@ -435,7 +379,6 @@
       <header class="glass rounded-3xl p-6">
         <div class="flex items-start gap-4">
           <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-400/30">
-            <!-- Badge: vault -->
             <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
               <rect x="5" y="6" width="30" height="28" rx="4" fill="none" stroke="#10b981" stroke-width="2.5"/>
               <circle cx="20" cy="20" r="7" fill="none" stroke="#10b981" stroke-width="2.5"/>
@@ -491,7 +434,7 @@
         </div>
 
         <div class="mt-6">
-          <button class="complete-quest rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-300 hover:bg-emerald-400/20 transition" data-quest="4">Mark Quest 4 Complete (+100 XP)</button>
+          <button class="complete-quest rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-300 transition hover:bg-emerald-400/20" data-quest="4">Mark Quest 4 Complete (+100 XP)</button>
         </div>
       </div>
 
@@ -532,6 +475,9 @@
     <p class="flex items-center gap-2 font-bold text-emerald-300"><i data-lucide="trophy" class="h-5 w-5"></i> <span id="toastText">+XP</span></p>
   </div>
 
+  <!-- Content and state first, then the app that uses them -->
+  <script src="js/data.js"></script>
+  <script src="js/state.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
