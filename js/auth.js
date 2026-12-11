@@ -19,7 +19,7 @@ window.CC_AUTH = (function () {
     try {
       const raw = window.localStorage.getItem(KEY);
       storageOk = true;
-      return raw ? JSON.parse(raw) : null;
+      return raw ? JSON.parse(raw) : memorySession;
     } catch (e) {
       storageOk = false;
       return memorySession;
@@ -42,7 +42,7 @@ window.CC_AUTH = (function () {
 
   function current() {
     const stored = readStored();
-    if (stored && stored.name) return stored;
+    if (stored && stored.name) return Object.assign({}, stored, { guest: false });
     return Object.assign({}, GUEST, { guest: true });
   }
 
@@ -56,8 +56,7 @@ window.CC_AUTH = (function () {
   }
 
   function cleanEmail(raw) {
-    const email = String(raw || "").trim().slice(0, 80);
-    return email;
+    return String(raw || "").trim().slice(0, 80);
   }
 
   function signInDemo() {
@@ -87,5 +86,105 @@ window.CC_AUTH = (function () {
     return storageOk;
   }
 
-  return { current, isGuest, signInDemo, signInWithName, logOut, persistenceAvailable, GUEST };
+  // ---------- UI controller (profile pill + dialog) ----------
+  // Runs only when the profile elements exist, so the rest of the app
+  // (quests, glossary, progress) is never affected.
+  function initAuthUi() {
+    const pill = document.getElementById("authPill");
+    const dialog = document.getElementById("authDialog");
+    if (!pill || !dialog) return;
+
+    const label = document.getElementById("authLabel");
+    const nameEl = document.getElementById("authName");
+    const form = document.getElementById("authForm");
+    const nameInput = document.getElementById("authNameInput");
+    const emailInput = document.getElementById("authEmailInput");
+    const closeBtn = document.getElementById("authClose");
+    const demoBtn = document.getElementById("authDemo");
+    const logoutBtn = document.getElementById("authLogout");
+    const note = document.getElementById("authNote");
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    function render() {
+      const user = current();
+      if (label) label.textContent = user.name;
+      if (nameEl) nameEl.textContent = user.name;
+      if (logoutBtn) logoutBtn.classList.toggle("opacity-50", user.guest);
+      if (note) note.classList.toggle("hidden", persistenceAvailable());
+      if (nameInput && !user.guest && !nameInput.value) nameInput.value = user.name;
+      if (emailInput && !user.guest && !emailInput.value) emailInput.value = user.email || "";
+    }
+
+    function openDialog() {
+      dialog.classList.remove("modal-hidden");
+      render();
+      if (nameInput) nameInput.focus();
+    }
+
+    function closeDialog() {
+      dialog.classList.add("modal-hidden");
+      pill.focus();
+    }
+
+    pill.addEventListener("click", openDialog);
+    if (closeBtn) closeBtn.addEventListener("click", closeDialog);
+
+    // Clicking the dark backdrop (outside the card) closes the dialog
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) closeDialog();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !dialog.classList.contains("modal-hidden")) closeDialog();
+    });
+
+    if (form) {
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = nameInput ? nameInput.value : "";
+        if (!name.trim()) {
+          if (nameInput) nameInput.focus();
+          return;
+        }
+        signInWithName(name, emailInput ? emailInput.value : "");
+        render();
+        closeDialog();
+      });
+    }
+
+    if (demoBtn) {
+      demoBtn.addEventListener("click", () => {
+        signInDemo();
+        if (nameInput) nameInput.value = "";
+        if (emailInput) emailInput.value = "";
+        render();
+        closeDialog();
+      });
+    }
+
+    if (logoutBtn) {
+      logoutBtn.addEventListener("click", () => {
+        logOut();
+        if (nameInput) nameInput.value = "";
+        if (emailInput) emailInput.value = "";
+        render();
+      });
+    }
+
+    render();
+    refreshIcons();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAuthUi);
+  } else {
+    initAuthUi();
+  }
+
+  return { current, isGuest, signInDemo, signInWithName, logOut, persistenceAvailable, initAuthUi, GUEST };
 })();
