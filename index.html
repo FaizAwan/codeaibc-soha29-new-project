@@ -457,23 +457,21 @@
     </section>
   </main>
 
-  <!-- PROFILE DIALOG (guest-first: optional, never blocks the page) -->
+  <!-- PROFILE DIALOG (guest-first: optional, closed on load, never blocks the page) -->
   <div id="authDialog" class="modal-hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-    <div class="glass w-full max-w-sm rounded-3xl p-6">
-      <div class="flex items-center justify-between">
-        <p id="authTitle" class="text-lg font-extrabold text-white">Your profile</p>
-        <button id="authClose" type="button" class="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button>
-      </div>
+    <div class="glass relative w-full max-w-sm rounded-3xl p-6">
+      <button id="authClose" type="button" class="absolute right-3 top-3 rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white" aria-label="Close profile"><i data-lucide="x" class="h-5 w-5"></i></button>
+      <p id="authTitle" class="pr-10 text-lg font-extrabold text-white">Your profile</p>
       <p class="mt-2 text-sm text-slate-400">You're learning as <span id="authName" class="font-semibold text-slate-200">Student Explorer</span>. No account needed. Sign in with a nickname only to save your name on this device.</p>
 
-      <form id="authForm" class="mt-5 space-y-3">
+      <form id="authForm" class="mt-5 space-y-3" novalidate>
         <div>
           <label class="mb-1 block text-xs uppercase tracking-widest text-slate-400" for="authNameInput">Nickname</label>
           <input id="authNameInput" type="text" maxlength="40" placeholder="e.g. Maya" class="w-full rounded-xl border border-white/10 bg-[#060913] px-4 py-3 text-slate-100 outline-none focus:border-cyan-400" />
         </div>
         <div>
           <label class="mb-1 block text-xs uppercase tracking-widest text-slate-400" for="authEmailInput">Email (optional)</label>
-          <input id="authEmailInput" type="email" maxlength="80" placeholder="you@example.com" class="w-full rounded-xl border border-white/10 bg-[#060913] px-4 py-3 text-slate-100 outline-none focus:border-cyan-400" />
+          <input id="authEmailInput" type="text" maxlength="80" placeholder="you@example.com" class="w-full rounded-xl border border-white/10 bg-[#060913] px-4 py-3 text-slate-100 outline-none focus:border-cyan-400" />
         </div>
         <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 px-4 py-3 font-bold text-white shadow-lg hover:brightness-110 transition">Save &amp; sign in</button>
       </form>
