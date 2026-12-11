@@ -1,1290 +1,536 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PulseAPI Explorer | Live API Intelligence Dashboard</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-:root {
-  --canvas: #070a12;
-  --panel: #0f1623;
-  --panel-elev: #161f30;
-  --border: rgba(148, 163, 184, 0.10);
-  --border-top: rgba(255, 255, 255, 0.06);
-  --cyan: #06b6d4;
-  --emerald: #10b981;
-  --amber: #f59e0b;
-  --rose: #f43f5e;
-}
-
-* { box-sizing: border-box; margin: 0; padding: 0; }
-
-html { scroll-behavior: smooth; }
-
-body {
-  background-color: var(--canvas);
-  color: #e5e7eb;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  overflow-x: hidden;
-}
-
-.font-mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; }
-
-.tabular-nums { font-variant-numeric: tabular-nums; }
-
-/* Custom scrollbar */
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: var(--canvas); }
-::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 5px; border: 2px solid var(--canvas); }
-::-webkit-scrollbar-thumb:hover { background: #374151; }
-
-/* Layered surfaces */
-.glass-panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-top: 1px solid var(--border-top);
-  border-radius: 1rem;
-  box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.04) inset;
-}
-
-.panel-elev {
-  background: var(--panel-elev);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  backdrop-filter: blur(12px);
-}
-
-/* Skeleton */
-.skeleton {
-  background: linear-gradient(90deg, #111827 25%, #1f2937 50%, #111827 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  border-radius: 0.5rem;
-  color: transparent;
-}
-@keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-/* Fade in for results */
-.fade-in {
-  animation: fadeIn 0.4s ease-out both;
-}
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Toast */
-#toast-container {
-  position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
-  z-index: 9999;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  pointer-events: none;
-}
-.toast {
-  background: var(--panel-elev);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--cyan);
-  border-radius: 0.75rem;
-  padding: 0.875rem 1rem;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(6, 182, 212, 0.1);
-  animation: slideIn 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 260px;
-  backdrop-filter: blur(8px);
-}
-@keyframes slideIn {
-  from { transform: translateX(120%); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
-}
-.toast-rose { border-left-color: var(--rose); }
-.toast-rose i { color: var(--rose); }
-
-/* JSON syntax */
-.json-key { color: #c678dd; }
-.json-string { color: #98c379; }
-.json-number { color: #d19a66; }
-.json-boolean { color: #56b6c2; }
-.json-null { color: #c678dd; }
-.json-punctuation { color: #5c6370; }
-
-/* Segmented control */
-.segmented {
-  display: inline-flex;
-  background: #111827;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  padding: 0.25rem;
-}
-.segment-btn {
-  padding: 0.5rem 1rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: #94a3b8;
-  border-radius: 0.5rem;
-  transition: all 0.2s;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.segment-btn.active {
-  background: #1e293b;
-  color: #fff;
-  box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.2) inset;
-}
-
-/* Status pill */
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  font-family: 'JetBrains Mono', monospace;
-  border: 1px solid;
-}
-.status-200 { background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); color: var(--emerald); }
-.status-404 { background: rgba(244, 63, 94, 0.1); border-color: rgba(244, 63, 94, 0.2); color: var(--rose); }
-.status-500 { background: rgba(244, 63, 94, 0.1); border-color: rgba(244, 63, 94, 0.2); color: var(--rose); }
-.status-dot {
-  width: 6px; height: 6px; border-radius: 50%; background: currentColor;
-}
-
-/* Language dots */
-.lang-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
-.lang-js { background: #f7df1e; }
-.lang-ts { background: #3178c6; }
-.lang-py { background: #3776ab; }
-.lang-rust { background: #dea584; }
-.lang-go { background: #00add8; }
-.lang-other { background: #94a3b8; }
-
-/* Range slider */
-input[type=range] {
-  -webkit-appearance: none; width: 100%; height: 5px; background: #1f2937;
-  border-radius: 3px; outline: none;
-}
-input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 14px; height: 14px; background: var(--cyan);
-  border-radius: 50%; cursor: pointer; box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
-}
-
-/* Drawer */
-.drawer {
-  position: fixed; top: 0; right: 0; bottom: 0;
-  width: 100%; max-width: 440px;
-  background: var(--panel-elev);
-  border-left: 1px solid var(--border);
-  box-shadow: -20px 0 50px -15px rgba(0, 0, 0, 0.7);
-  transform: translateX(100%);
-  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: 100; display: flex; flex-direction: column;
-  backdrop-filter: blur(16px);
-}
-.drawer.open { transform: translateX(0); }
-.drawer-overlay {
-  position: fixed; inset: 0;
-  background: rgba(7, 10, 18, 0.55);
-  backdrop-filter: blur(4px);
-  opacity: 0; transition: opacity 0.4s ease;
-  z-index: 90; pointer-events: none;
-}
-.drawer-overlay.visible { opacity: 1; pointer-events: auto; }
-
-/* Hover lift */
-.hover-lift {
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-.hover-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(6, 182, 212, 0.08);
-  border-color: rgba(6, 182, 212, 0.2);
-}
-
-/* Keycap */
-.keycap {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 20px; height: 18px; padding: 0 4px;
-  background: #1f2937; border: 1px solid #374151;
-  border-radius: 4px; font-size: 0.7rem; font-weight: 600;
-  font-family: 'JetBrains Mono', monospace; color: #cbd5e1;
-}
-
-/* Code block */
-.code-block {
-  background: #0b101a;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  overflow: hidden; font-family: 'JetBrains Mono', monospace;
-  font-size: 0.8rem; line-height: 1.55;
-}
-.code-header {
-  background: #111827; border-bottom: 1px solid var(--border);
-  padding: 0.75rem 1rem;
-  display: flex; justify-content: space-between; align-items: center;
-}
-.code-content {
-  padding: 1rem; overflow-x: auto; max-height: 420px; overflow-y: auto;
-}
-
-/* Repo grid */
-.repo-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 1rem;
-}
-
-/* Forecast strip */
-.forecast-strip {
-  display: flex; gap: 0.75rem; overflow-x: auto;
-  padding-bottom: 0.5rem; scrollbar-width: thin;
-}
-.forecast-day { flex: 0 0 auto; width: 78px; text-align: center; }
-
-/* Crypto range */
-.crypto-range {
-  position: relative; height: 6px; background: #1f2937;
-  border-radius: 3px; overflow: hidden;
-}
-.crypto-range-fill {
-  position: absolute; top: 0; bottom: 0;
-  background: linear-gradient(90deg, var(--rose), var(--emerald));
-  border-radius: 3px;
-}
-
-/* Quick chips */
-.chip {
-  padding: 0.5rem 1rem; border-radius: 0.75rem;
-  background: #111827; border: 1px solid var(--border);
-  color: #cbd5e1; font-size: 0.85rem; font-weight: 500;
-  cursor: pointer; transition: all 0.2s;
-  white-space: nowrap;
-}
-.chip:hover {
-  background: #1e293b; border-color: rgba(6, 182, 212, 0.3);
-  color: #fff; transform: translateY(-1px);
-}
-
-/* History pills */
-.history-pill {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.4rem 0.875rem; border-radius: 0.75rem;
-  background: #111827; border: 1px solid var(--border);
-  color: #94a3b8; font-size: 0.85rem; cursor: pointer;
-  transition: all 0.2s; white-space: nowrap;
-}
-.history-pill:hover {
-  background: #1e293b; border-color: rgba(6, 182, 212, 0.3);
-  color: #fff;
-}
-
-/* Empty state */
-.empty-state {
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; text-align: center; padding: 4rem 1rem;
-  color: #64748b;
-}
-
-/* Mobile */
-@media (max-width: 640px) {
-  .header-center { display: none; }
-  .telemetry-strip { flex-direction: column; gap: 0.5rem; align-items: stretch; }
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberCraft Academy · Learn Cybersecurity Safely</title>
+  <meta name="description" content="An interactive, beginner-friendly cybersecurity learning platform. Break and fix things safely in your browser." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@0.263.1/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            obsidian: '#060913',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body { background: #060913; }
+    body { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; }
+    .bg-layers {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden; background: #060913;
+    }
+    .bg-layers::before {
+      content: ""; position: absolute; inset: 0;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .orb {
+      position: absolute; border-radius: 9999px; filter: blur(90px); opacity: 0.12;
+    }
+    .orb-cyan { width: 520px; height: 520px; background: #06b6d4; top: -120px; left: -120px; }
+    .orb-violet { width: 600px; height: 600px; background: #6366f1; bottom: -160px; right: -160px; }
+    .glass {
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-top-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    .fade-in { animation: fadeIn 0.45s ease both; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.4s ease both; }
+    .chip { transition: all 0.2s ease; }
+    .chip:hover { transform: translateY(-1px); }
+    .node-dot { transition: all 0.4s ease; }
+    .node-dot.done { background: #10b981; border-color: #10b981; box-shadow: 0 0 18px rgba(16,185,129,0.5); }
+    .node-dot.current { border-color: #38bdf8; box-shadow: 0 0 18px rgba(56,189,248,0.5); }
+    .packet { transition: left 0.9s cubic-bezier(.4,.1,.2,1); }
+    .flag-hit { outline: 2px solid #f59e0b; outline-offset: 3px; }
+    .toast {
+      transform: translateY(20px); opacity: 0; transition: all 0.4s ease;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .drawer { transform: translateX(100%); transition: transform 0.35s ease; }
+    .drawer.open { transform: translateX(0); }
+    .sql-inj { color: #fb7185; font-weight: 700; background: rgba(251,113,133,0.12); border-radius: 4px; padding: 0 2px; }
+    .sql-kw { color: #38bdf8; }
+    .bar-fill { transition: width 0.5s ease, background-color 0.5s ease; }
+    .switch input:checked + .track { background: #10b981; }
+    .switch input:checked + .track .knob { transform: translateX(20px); }
+  </style>
 </head>
-<body class="min-h-screen selection:bg-cyan-500/30 selection:text-white">
-
-<!-- Toast Container -->
-<div id="toast-container"></div>
-
-<!-- Drawer Overlay -->
-<div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
-
-<!-- Saved Drawer -->
-<div class="drawer" id="saved-drawer">
-  <div class="p-6 border-b border-border flex items-center justify-between">
-    <h2 class="text-lg font-semibold tracking-tight flex items-center gap-2">
-      <i data-lucide="bookmark" class="w-5 h-5 text-cyan-400"></i>
-      Bookmarks
-    </h2>
-    <button onclick="closeDrawer()" class="text-gray-400 hover:text-white transition-colors">
-      <i data-lucide="x" class="w-5 h-5"></i>
-    </button>
+<body class="min-h-screen text-slate-200 antialiased">
+  <div class="bg-layers" aria-hidden="true">
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-violet"></div>
   </div>
-  <div class="p-6 overflow-y-auto flex-1" id="saved-list">
-    <div class="text-center py-10 text-gray-500 text-sm">
-      <i data-lucide="clock" class="w-8 h-8 mx-auto mb-2 opacity-30"></i>
-      <p class="font-medium">No bookmarks yet</p>
-      <p class="text-xs mt-1">Save results to compare later</p>
-    </div>
-  </div>
-  <div class="p-6 border-t border-border bg-white/5">
-    <button onclick="clearSaved()" class="w-full py-3 text-sm text-rose-400 hover:text-rose-300 transition-colors font-medium">
-      Clear All Bookmarks
-    </button>
-  </div>
-</div>
 
-<!-- Main Layout -->
-<div class="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
-
-  <!-- Top Command Header -->
-  <header class="glass-panel p-6 md:p-8 mb-10 relative overflow-hidden">
-    <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(6,182,212,0.10),transparent_60%)] pointer-events-none"></div>
-    <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-6">
-      
-      <!-- Left: Logo + Status -->
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-panel-elev border border-border flex items-center justify-center shadow-lg">
-          <i data-lucode="api" class="w-6 h-6 text-cyan-400"></i>
-        </div>
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 border-b border-white/5 bg-[#060913]/70 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <a href="#top" class="flex items-center gap-3">
+        <!-- Custom shield/lock SVG emblem -->
+        <svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true">
+          <defs>
+            <linearGradient id="shieldG" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#38bdf8"/>
+              <stop offset="1" stop-color="#6366f1"/>
+            </linearGradient>
+          </defs>
+          <path d="M24 3 L42 9 V22 C42 33 34 41 24 45 C14 41 6 33 6 22 V9 Z" fill="url(#shieldG)" opacity="0.9"/>
+          <path d="M24 3 L42 9 V22 C42 33 34 41 24 45 Z" fill="#ffffff" opacity="0.08"/>
+          <rect x="17" y="22" width="14" height="11" rx="2.5" fill="#060913"/>
+          <path d="M19.5 22 V18.5 a4.5 4.5 0 0 1 9 0 V22" fill="none" stroke="#060913" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="24" cy="27" r="1.6" fill="#38bdf8"/>
+        </svg>
         <div>
-          <h1 class="text-xl font-bold tracking-tight text-white">PulseAPI Explorer</h1>
-          <div class="flex items-center gap-2 text-xs text-gray-400 font-mono">
-            <span class="status-dot bg-emerald-500 box-shadow-[0_0_8px_rgba(16,185,129,0.6)]"></span>
-            <span>All Systems Operational</span>
-          </div>
+          <p class="text-base font-extrabold tracking-tight text-white">CyberCraft <span class="text-cyan-400">Academy</span></p>
+          <p class="text-[11px] uppercase tracking-[0.18em] text-slate-400">Safe Hacking Labs</p>
         </div>
-      </div>
-
-      <!-- Center: Search -->
-      <div class="flex-1 max-w-md md:max-w-lg relative group">
-        <div class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-          <i data-lucide="search" class="w-4 h-4"></i>
-        </div>
-        <input type="text" id="search-input" placeholder="Search GitHub username..." 
-          class="w-full bg-white/5 border border-border rounded-2xl px-4 py-3.5 pl-10 pr-10 text-sm text-white focus:ring-2 focus:ring-cyan-500/30 focus:border-transparent transition-all placeholder-gray-500"
-          onkeypress="if(event.key==='Enter') handleSearch()">
-        <div class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-600 font-mono">
-          <span class="keycap">⌘K</span> <span class="keycap">/</span>
-        </div>
-      </div>
-
-      <!-- Right: Actions -->
-      <div class="flex items-center gap-3">
-        <button onclick="toggleDrawer()" class="relative p-2.5 rounded-xl bg-white/5 border border-border text-gray-300 hover:bg-white/10 hover:text-white transition-all" aria-label="Bookmarks">
-          <i data-lucide="bookmark" class="w-5 h-5"></i>
-          <span id="saved-badge" class="absolute top-1 right-1 w-2.5 h-2.5 bg-rose-500 rounded-full shadow ring-2 ring-canvas"></span>
+      </a>
+      <nav class="flex items-center gap-2">
+        <button id="openGlossary" class="glass inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-100 hover:text-cyan-300 transition">
+          <i data-lucide="book-open" class="h-4 w-4"></i>
+          <span class="hidden sm:inline">Glossary & Roadmap</span>
         </button>
-        <button onclick="toggleViewMode()" class="px-4 py-2.5 rounded-xl bg-white/5 border border-border text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white transition-all" aria-label="View mode">
-          <i data-lucide="layout" class="w-4 h-4"></i>
+        <button id="resetProgress" class="inline-flex items-center gap-2 rounded-xl border border-rose-400/30 px-3 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-500/10 transition">
+          <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+          <span class="hidden sm:inline">Reset</span>
         </button>
-      </div>
+      </nav>
     </div>
   </header>
 
-  <!-- Quick-Try Chips -->
-  <div id="quick-chips" class="flex flex-wrap gap-2 mb-8">
-    <!-- chips injected by JS -->
-  </div>
-
-  <!-- API Source Switcher Tabs -->
-  <div class="glass-panel mb-10 p-1">
-    <div class="flex overflow-x-auto pb-2 scrollbar-hide" id="tab-container">
-      <button class="tab-btn active px-6 py-3 text-sm font-medium text-gray-400 hover:text-white whitespace-nowrap transition-colors border-b-2 border-transparent" onclick="switchTab('github', this)" data-tab="github">
-        <i data-lucide="github" class="w-4 h-4 mr-2"></i>GitHub
-      </button>
-      <button class="tab-btn px-6 py-3 text-sm font-medium text-gray-400 hover:text-white whitespace-nowrap transition-colors border-b-2 border-transparent" onclick="switchTab('weather', this)" data-tab="weather">
-        <i data-lucide="sun" class="w-4 h-4 mr-2"></i>Weather
-      </button>
-      <button class="tab-btn px-6 py-3 text-sm font-medium text-gray-400 hover:text-white whitespace-nowrap transition-colors border-b-2 border-transparent" onclick="switchTab('countries', this)" data-tab="countries">
-        <i data-lucide="globe" class="w-4 h-4 mr-2"></i>Countries
-      </button>
-      <button class="tab-btn px-6 py-3 text-sm font-medium text-gray-400 hover:text-white whitespace-nowrap transition-colors border-b-2 border-transparent" onclick="switchTab('crypto', this)" data-tab="crypto">
-        <i data-lucide="trending-up" class="w-4 h-4 mr-2"></i>Crypto
-      </button>
-    </div>
-  </div>
-
-  <!-- Main Content Area -->
-  <main class="min-h-[700px]">
-    
-    <!-- Telemetry Strip (compact status pill) -->
-    <div id="telemetry-strip" class="telemetry-strip glass-panel p-4 mb-8 hidden fade-in">
-      <div class="flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <span class="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-white/5 text-cyan-400 border border-white/10">GET</span>
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-mono text-gray-500 truncate max-w-xs md:max-w-none" id="telemetry-url"></span>
-            <button onclick="copyUrl()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white" title="Copy URL">
-              <i data-lucide="copy" class="w-3 h-3"></i>
-            </button>
+  <main id="top" class="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-6">
+    <!-- HERO -->
+    <section class="fade-in grid gap-6 lg:grid-cols-5">
+      <div class="lg:col-span-3">
+        <span class="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-300">
+          <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Beginner friendly · No prior experience needed
+        </span>
+        <h1 class="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
+          Learn Cybersecurity by <span class="bg-gradient-to-r from-cyan-300 to-indigo-400 bg-clip-text text-transparent">Breaking &amp; Fixing Things</span> Safely
+        </h1>
+        <p class="mt-4 max-w-xl text-slate-400">
+          Every quest is a sandbox. Nothing you do here touches a real website, so you can break things freely, see exactly why they break, and learn how the defenders stop them.
+        </p>
+      </div>
+      <div class="glass rounded-3xl p-5 lg:col-span-2">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs uppercase tracking-widest text-slate-400">Your rank</p>
+            <p id="levelTitle" class="text-lg font-bold text-white">Level 1: Cyber Apprentice</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs uppercase tracking-widest text-slate-400">XP</p>
+            <p class="mono text-2xl font-bold text-emerald-400"><span id="xpValue">0</span> <span class="text-sm text-slate-500">/ 400</span></p>
           </div>
         </div>
-        <div class="flex items-center gap-3 text-xs font-mono">
-          <div class="flex items-center gap-2">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.6)]" id="status-dot"></span>
-            <span id="telemetry-status" class="status-200 font-bold">200 OK</span>
-          </div>
-          <span class="px-2 py-1 rounded-lg bg-white/5 border border-white/10 tabular-nums" id="telemetry-latency">-- ms</span>
+        <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/5">
+          <div id="xpBar" class="bar-fill h-full w-0 rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400"></div>
         </div>
+        <p class="mt-5 text-xs uppercase tracking-widest text-slate-400">Quest Map</p>
+        <div class="mt-3 flex items-center justify-between gap-1" id="questMap"></div>
       </div>
-    </div>
+    </section>
 
-    <!-- View Mode Segmented Control -->
-    <div class="flex justify-end mb-6">
-      <div class="segmented">
-        <button class="segment-btn active" onclick="setViewMode('visual', this)" data-mode="visual">Visual Card View</button>
-        <button class="segment-btn" onclick="setViewMode('split', this)" data-mode="split">Split View</button>
-        <button class="segment-btn" onclick="setViewMode('json', this)" data-mode="json">Raw JSON</button>
+    <!-- TABS -->
+    <nav class="mt-10 flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="Quests">
+      <button class="quest-tab chip glass shrink-0 rounded-2xl px-4 py-3 text-left" data-tab="q1" role="tab">
+        <span class="block text-[11px] uppercase tracking-widest text-slate-400">Quest 1</span>
+        <span class="font-bold text-white">Login Flaws</span>
+      </button>
+      <button class="quest-tab chip glass shrink-0 rounded-2xl px-4 py-3 text-left" data-tab="q2" role="tab">
+        <span class="block text-[11px] uppercase tracking-widest text-slate-400">Quest 2</span>
+        <span class="font-bold text-white">Phishing Detective</span>
+      </button>
+      <button class="quest-tab chip glass shrink-0 rounded-2xl px-4 py-3 text-left" data-tab="q3" role="tab">
+        <span class="block text-[11px] uppercase tracking-widest text-slate-400">Quest 3</span>
+        <span class="font-bold text-white">How Websites Talk</span>
+      </button>
+      <button class="quest-tab chip glass shrink-0 rounded-2xl px-4 py-3 text-left" data-tab="q4" role="tab">
+        <span class="block text-[11px] uppercase tracking-widest text-slate-400">Quest 4</span>
+        <span class="font-bold text-white">Passwords &amp; Hashing</span>
+      </button>
+    </nav>
+
+    <!-- ============ QUEST 1 ============ -->
+    <section id="q1" class="tab-panel active mt-6 space-y-6">
+      <header class="glass rounded-3xl p-6">
+        <div class="flex items-start gap-4">
+          <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-rose-500/15 ring-1 ring-rose-400/30">
+            <!-- Badge: database lock -->
+            <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+              <ellipse cx="20" cy="10" rx="13" ry="5" fill="#fb7185"/>
+              <path d="M7 10 V22 C7 25 12.8 27.5 20 27.5 C27.2 27.5 33 25 33 22 V10" fill="none" stroke="#fb7185" stroke-width="2.5"/>
+              <path d="M7 18 C7 21 12.8 23.5 20 23.5 C27.2 23.5 33 21 33 18" fill="none" stroke="#fb7185" stroke-width="2.5"/>
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-rose-300">Vulnerability · Rose</p>
+            <h2 class="text-2xl font-extrabold text-white">Quest 1: Login Flaws (SQL Injection)</h2>
+          </div>
+        </div>
+        <!-- 1. Big picture -->
+        <div class="mt-6 grid gap-4 md:grid-cols-2">
+          <div>
+            <p class="text-sm font-semibold text-cyan-300">The Big Picture</p>
+            <p class="mt-2 text-slate-300">Websites store things like usernames and passwords in a database. They ask it questions using a language called SQL, and user typing gets mixed into those questions.</p>
+          </div>
+          <div class="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-4">
+            <p class="flex items-center gap-2 text-sm font-bold text-amber-300"><i data-lucide="lightbulb" class="h-4 w-4"></i> Real-World Analogy</p>
+            <p class="mt-2 text-sm text-slate-300">Imagine a robot clerk who obeys any note you hand over. If your note says "give me the file for Bob <em>and also</em> open the vault", a careless robot will do both. SQL injection is writing that extra instruction into a form field.</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- 2. How it works -->
+      <div class="glass rounded-3xl p-6">
+        <p class="text-sm font-semibold text-cyan-300">How It Works (Step-by-Step)</p>
+        <ol class="mt-4 grid gap-3 md:grid-cols-3">
+          <li class="rounded-2xl bg-white/[0.03] p-4"><span class="mono text-cyan-400">1</span> You type a username and password into the form.</li>
+          <li class="rounded-2xl bg-white/[0.03] p-4"><span class="mono text-cyan-400">2</span> The server pastes your text straight into a SQL sentence.</li>
+          <li class="rounded-2xl bg-white/[0.03] p-4"><span class="mono text-cyan-400">3</span> The database runs that sentence and answers "yes" or "no".</li>
+        </ol>
       </div>
-    </div>
 
-    <!-- Skeleton Loader Container -->
-    <div id="skeleton-container" class="hidden fade-in">
-      <div class="space-y-4">
-        <div class="flex gap-4">
-          <div class="skeleton w-24 h-24 rounded-full"></div>
-          <div class="flex-1 space-y-3">
-            <div class="skeleton h-4 w-3/4"></div>
-            <div class="skeleton h-3 w-1/2"></div>
-            <div class="flex gap-2">
-              <div class="skeleton h-3 w-1/3"></div>
-              <div class="skeleton h-3 w-1/4"></div>
-              <div class="skeleton h-3 w-1/5"></div>
+      <!-- 3. Sandbox -->
+      <div class="glass rounded-3xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <p class="text-sm font-semibold text-cyan-300">Interactive Sandbox</p>
+          <label class="switch flex cursor-pointer items-center gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/5 px-4 py-2">
+            <input id="shieldToggle" type="checkbox" class="sr-only" />
+            <span class="track relative inline-block h-6 w-11 rounded-full bg-slate-600 transition">
+              <span class="knob absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition"></span>
+            </span>
+            <span class="text-sm font-bold text-emerald-300">Enable Parameterized Query Shield</span>
+          </label>
+        </div>
+
+        <div class="mt-5 grid gap-6 lg:grid-cols-2">
+          <div>
+            <div class="space-y-3">
+              <div>
+                <label class="mb-1 block text-xs uppercase tracking-widest text-slate-400">Username</label>
+                <input id="sqlUser" type="text" value="alice" class="w-full rounded-xl border border-white/10 bg-[#060913] px-4 py-3 mono text-slate-100 outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label class="mb-1 block text-xs uppercase tracking-widest text-slate-400">Password</label>
+                <input id="sqlPass" type="text" value="wonderland" class="w-full rounded-xl border border-white/10 bg-[#060913] px-4 py-3 mono text-slate-100 outline-none focus:border-cyan-400" />
+              </div>
+              <button id="loginBtn" class="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 px-4 py-3 font-bold text-white shadow-lg hover:brightness-110 transition">Log In</button>
+            </div>
+            <p class="mt-5 text-xs uppercase tracking-widest text-slate-400">One-click payloads</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button class="payload chip rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-sm text-cyan-200" data-user="alice" data-pass="wonderland">Normal Login</button>
+              <button class="payload chip rounded-full border border-rose-400/40 bg-rose-400/10 px-3 py-1.5 text-sm text-rose-200" data-user="' OR '1'='1" data-pass="anything">' OR '1'='1</button>
+              <button class="payload chip rounded-full border border-rose-400/40 bg-rose-400/10 px-3 py-1.5 text-sm text-rose-200" data-user="admin'--" data-pass="x">admin'--</button>
+            </div>
+            <div id="sqlResult" class="mt-5 rounded-2xl border border-white/10 bg-[#060913] p-4 text-sm min-h-[60px]">
+              <span class="text-slate-500">Press Log In or pick a payload.</span>
             </div>
           </div>
+          <div>
+            <p class="text-xs uppercase tracking-widest text-slate-400">Live SQL Query Viewer</p>
+            <pre id="sqlViewer" class="mono mt-2 overflow-x-auto whitespace-pre-wrap rounded-2xl border border-white/10 bg-[#060913] p-4 text-sm leading-relaxed text-slate-300"></pre>
+            <p id="sqlHint" class="mt-3 text-sm text-slate-400"></p>
+          </div>
         </div>
-        <div class="skeleton h-48 w-full"></div>
-        <div class="repo-grid">
-          <div class="skeleton h-32"></div>
-          <div class="skeleton h-32"></div>
-          <div class="skeleton h-32"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Error State -->
-    <div id="error-state" class="hidden text-center py-16 fade-in">
-      <div class="w-16 h-16 rounded-2xl bg-rose-500/10 flex items-center justify-center mx-auto mb-4">
-        <i data-lucide="alert-circle" class="w-8 h-8 text-rose-400"></i>
-      </div>
-      <h3 class="text-lg font-medium text-white mb-2" id="error-title">Unable to load</h3>
-      <p class="text-gray-400 mb-8 max-w-sm mx-auto" id="error-message"></p>
-      <button onclick="retryLastRequest()" class="px-6 py-3 bg-cyan-600 hover:bg-cyan-500 rounded-xl text-sm font-semibold text-white transition-colors shadow-[0_0_20px_rgba(6,182,212,0.2)]">
-        <i data-lucide="rotate-ccw" class="w-4 h-4 mr-2"></i> Retry Request
-      </button>
-    </div>
-
-    <!-- Results Container -->
-    <div id="results-container" class="hidden fade-in">
-      <!-- Tab-specific content injected here -->
-    </div>
-
-    <!-- JSON Inspector (split/raw view) -->
-    <div id="json-inspector" class="hidden mt-8">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">Raw JSON Response</h3>
-        <button onclick="copyJson()" class="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 border border-border rounded-xl text-xs text-cyan-400 transition-colors">
-          <i data-lucide="copy" class="w-3 h-3"></i> Copy JSON
-        </button>
-      </div>
-      <div class="code-block">
-        <div class="code-header">
-          <span class="text-xs text-gray-500 font-mono" id="json-source">application/json</span>
-          <span class="text-xs text-gray-500" id="json-size"></span>
-        </div>
-        <div class="code-content" id="json-content">
-          <!-- Syntax highlighted JSON injected here -->
+        <div class="mt-6">
+          <button class="complete-quest rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-300 hover:bg-emerald-400/20 transition" data-quest="1">Mark Quest 1 Complete (+100 XP)</button>
         </div>
       </div>
-    </div>
 
+      <!-- 4. Takeaway -->
+      <div class="glass rounded-3xl border-emerald-400/20 p-6">
+        <p class="flex items-center gap-2 text-sm font-bold text-emerald-300"><i data-lucide="shield-check" class="h-4 w-4"></i> What You Just Learned</p>
+        <p class="mt-2 text-slate-300"><strong class="text-white">Defense rule:</strong> never paste user input into SQL text. Use parameterized (prepared) queries so input is always treated as data, never as commands.</p>
+        <p class="mt-2 text-slate-300"><strong class="text-white">Job skill:</strong> secure web development, code review, penetration testing.</p>
+        <p class="mt-4 text-xs uppercase tracking-widest text-slate-400">Next steps checklist</p>
+        <ul class="mt-2 grid gap-2 text-sm text-slate-300 md:grid-cols-2">
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Learn basic SQL SELECT statements</li>
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Read the OWASP Top 10 injection entry</li>
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Practise prepared statements in PHP or Python</li>
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Try a legal practice lab like DVWA locally</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ QUEST 2 ============ -->
+    <section id="q2" class="tab-panel mt-6 space-y-6">
+      <header class="glass rounded-3xl p-6">
+        <div class="flex items-start gap-4">
+          <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-rose-500/15 ring-1 ring-rose-400/30">
+            <!-- Badge: envelope with hook -->
+            <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+              <rect x="5" y="10" width="30" height="21" rx="3" fill="none" stroke="#fb7185" stroke-width="2.5"/>
+              <path d="M6 12 L20 23 L34 12" fill="none" stroke="#fb7185" stroke-width="2.5"/>
+              <circle cx="30" cy="8" r="4" fill="#f59e0b"/>
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-rose-300">Vulnerability · Rose</p>
+            <h2 class="text-2xl font-extrabold text-white">Quest 2: Phishing &amp; Social Engineering Detective</h2>
+          </div>
+        </div>
+        <div class="mt-6 grid gap-4 md:grid-cols-2">
+          <div>
+            <p class="text-sm font-semibold text-cyan-300">The Big Picture</p>
+            <p class="mt-2 text-slate-300">Attackers rarely break machines. They break people, using three psychological triggers: <strong class="text-amber-300">fake urgency</strong>, <strong class="text-amber-300">lookalike domains</strong> and <strong class="text-amber-300">spoofed links</strong>.</p>
+          </div>
+          <div class="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-4">
+            <p class="flex items-center gap-2 text-sm font-bold text-amber-300"><i data-lucide="lightbulb" class="h-4 w-4"></i> Real-World Analogy</p>
+            <p class="mt-2 text-sm text-slate-300">A con artist in a fake uniform with a clipboard. Everything looks official until you check the badge number closely. Phishing is that fake uniform, sent by email.</p>
+          </div>
+        </div>
+      </header>
+
+      <div class="glass rounded-3xl p-6">
+        <p class="text-sm font-semibold text-cyan-300">How It Works (Step-by-Step)</p>
+        <ol class="mt-4 grid gap-3 md:grid-cols-3">
+          <li class="rounded-2xl bg-white/[0.03] p-4"><span class="mono text-cyan-400">1</span> The email creates urgency or excitement.</li>
+          <li class="rounded-2xl bg-white/[0.03] p-4"><span class="mono text-cyan-400">2</span> The sender address or link pretends to be trusted.</li>
+          <li class="rounded-2xl bg-white/[0.03] p-4"><span class="mono text-cyan-400">3</span> You click, and your details go to the attacker.</li>
+        </ol>
+      </div>
+
+      <div class="glass rounded-3xl p-6">
+        <p class="text-sm font-semibold text-cyan-300">Interactive Sandbox · Inbox</p>
+        <p class="mt-1 text-sm text-slate-400">Click any highlighted suspicious element in the emails to inspect the clue.</p>
+        <div class="mt-5 grid gap-4 lg:grid-cols-5">
+          <div id="inbox" class="space-y-2 lg:col-span-2"></div>
+          <div class="rounded-2xl border border-white/10 bg-[#060913] p-5 lg:col-span-3 min-h-[260px]" id="emailView">
+            <p class="text-slate-500">Select an email from the inbox to read it.</p>
+          </div>
+        </div>
+        <div class="mt-5 rounded-2xl border border-white/10 bg-[#060913] p-4">
+          <p class="text-xs uppercase tracking-widest text-slate-400">Clues found: <span id="clueCount" class="mono text-amber-300">0</span> / 6</p>
+          <ul id="clueList" class="mt-2 space-y-1 text-sm text-slate-300"></ul>
+        </div>
+        <div class="mt-6">
+          <button class="complete-quest rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-300 hover:bg-emerald-400/20 transition" data-quest="2">Mark Quest 2 Complete (+100 XP)</button>
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl border-emerald-400/20 p-6">
+        <p class="flex items-center gap-2 text-sm font-bold text-emerald-300"><i data-lucide="shield-check" class="h-4 w-4"></i> What You Just Learned</p>
+        <p class="mt-2 text-slate-300"><strong class="text-white">Defense rule:</strong> never act on urgency alone. Go to the official site by typing the address yourself, and check the real domain before you log in.</p>
+        <p class="mt-2 text-slate-300"><strong class="text-white">Job skill:</strong> security awareness training, SOC analysis, incident response.</p>
+        <p class="mt-4 text-xs uppercase tracking-widest text-slate-400">Next steps checklist</p>
+        <ul class="mt-2 grid gap-2 text-sm text-slate-300 md:grid-cols-2">
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Learn how to read email headers</li>
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Hover over links before clicking</li>
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Study SPF, DKIM and DMARC basics</li>
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Report a phishing email to your IT team</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ QUEST 3 ============ -->
+    <section id="q3" class="tab-panel mt-6 space-y-6">
+      <header class="glass rounded-3xl p-6">
+        <div class="flex items-start gap-4">
+          <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-cyan-500/15 ring-1 ring-cyan-400/30">
+            <!-- Badge: packet arrow -->
+            <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+              <rect x="4" y="13" width="10" height="14" rx="2" fill="#38bdf8"/>
+              <rect x="26" y="13" width="10" height="14" rx="2" fill="#38bdf8" opacity="0.6"/>
+              <path d="M16 20 H24" stroke="#38bdf8" stroke-width="2.5"/>
+              <path d="M21 16 L25 20 L21 24" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-cyan-300">Concept · Cyan</p>
+            <h2 class="text-2xl font-extrabold text-white">Quest 3: How Websites Talk (HTTP &amp; Firewalls)</h2>
+          </div>
+        </div>
+        <div class="mt-6 grid gap-4 md:grid-cols-2">
+          <div>
+            <p class="text-sm font-semibold text-cyan-300">The Big Picture</p>
+            <p class="mt-2 text-slate-300">In the 200 milliseconds after you click, your browser sends a request packet through a security guard (a Web Application Firewall) to the server, which answers with a status code.</p>
+          </div>
+          <div class="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-4">
+            <p class="flex items-center gap-2 text-sm font-bold text-amber-300"><i data-lucide="lightbulb" class="h-4 w-4"></i> Real-World Analogy</p>
+            <p class="mt-2 text-sm text-slate-300">A building with a front-desk guard. Visitors with a valid pass get in, forged passes are turned away, and anyone carrying a suspicious package is stopped at the door.</p>
+          </div>
+        </div>
+      </header>
+
+      <div class="glass rounded-3xl p-6">
+        <p class="text-sm font-semibold text-cyan-300">How It Works (Step-by-Step)</p>
+        <ol class="mt-4 grid gap-3 md:grid-cols-3">
+          <li class="rounded-2xl bg-white/[0.03] p-4"><span class="mono text-cyan-400">1</span> Browser sends an HTTP request.</li>
+          <li class="rounded-2xl bg-white/[0.03] p-4"><span class="mono text-cyan-400">2</span> The firewall (WAF) inspects it against rules.</li>
+          <li class="rounded-2xl bg-white/[0.03] p-4"><span class="mono text-cyan-400">3</span> Allowed packets reach the server; the answer returns.</li>
+        </ol>
+      </div>
+
+      <div class="glass rounded-3xl p-6">
+        <p class="text-sm font-semibold text-cyan-300">Interactive Sandbox · Pipeline</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button class="http-btn chip rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-sm text-cyan-200" data-req="normal">Normal Profile View</button>
+          <button class="http-btn chip rounded-full border border-rose-400/40 bg-rose-400/10 px-3 py-1.5 text-sm text-rose-200" data-req="admin">Sneaky Admin Access</button>
+          <button class="http-btn chip rounded-full border border-rose-400/40 bg-rose-400/10 px-3 py-1.5 text-sm text-rose-200" data-req="script">Malicious Script Tag</button>
+        </div>
+        <div class="relative mt-6 h-28 overflow-hidden rounded-2xl border border-white/10 bg-[#060913]">
+          <div class="absolute left-[8%] top-1/2 -translate-y-1/2 text-center">
+            <i data-lucide="monitor" class="mx-auto h-6 w-6 text-slate-300"></i><p class="mt-1 text-[11px] text-slate-400">Browser</p>
+          </div>
+          <div class="absolute left-[50%] top-1/2 -translate-x-1/2 -translate-y-1/2 text-center">
+            <i data-lucide="shield" id="wafIcon" class="mx-auto h-7 w-7 text-emerald-400"></i><p class="mt-1 text-[11px] text-slate-400">Firewall (WAF)</p>
+          </div>
+          <div class="absolute right-[8%] top-1/2 -translate-y-1/2 text-center">
+            <i data-lucide="database" class="mx-auto h-6 w-6 text-slate-300"></i><p class="mt-1 text-[11px] text-slate-400">Server DB</p>
+          </div>
+          <div id="packet" class="packet absolute top-1/2 -translate-y-1/2 left-[8%] mono rounded-md bg-cyan-400 px-2 py-0.5 text-[11px] font-bold text-slate-900 opacity-0">REQ</div>
+        </div>
+        <div class="mt-4 grid gap-4 md:grid-cols-2">
+          <div class="rounded-2xl border border-white/10 bg-[#060913] p-4">
+            <p class="text-xs uppercase tracking-widest text-slate-400">Raw request</p>
+            <pre id="httpRaw" class="mono mt-2 whitespace-pre-wrap text-xs leading-relaxed text-slate-300">Press a request above.</pre>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-[#060913] p-4">
+            <p class="text-xs uppercase tracking-widest text-slate-400">Plain-English result</p>
+            <p id="httpCode" class="mono mt-2 text-2xl font-bold text-slate-500">---</p>
+            <p id="httpText" class="mt-2 text-sm text-slate-300"></p>
+          </div>
+        </div>
+        <div class="mt-6">
+          <button class="complete-quest rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-300 hover:bg-emerald-400/20 transition" data-quest="3">Mark Quest 3 Complete (+100 XP)</button>
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl border-emerald-400/20 p-6">
+        <p class="flex items-center gap-2 text-sm font-bold text-emerald-300"><i data-lucide="shield-check" class="h-4 w-4"></i> What You Just Learned</p>
+        <p class="mt-2 text-slate-300"><strong class="text-white">Defense rule:</strong> validate and filter every request on the server. Deny by default, and only allow the routes and inputs you expect.</p>
+        <p class="mt-2 text-slate-300"><strong class="text-white">Job skill:</strong> web application firewall administration, network security, backend engineering.</p>
+        <p class="mt-4 text-xs uppercase tracking-widest text-slate-400">Next steps checklist</p>
+        <ul class="mt-2 grid gap-2 text-sm text-slate-300 md:grid-cols-2">
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Learn how HTTP methods and headers work</li>
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Use browser DevTools Network tab</li>
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Study what XSS is and how CSP helps</li>
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Read a list of common HTTP status codes</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ QUEST 4 ============ -->
+    <section id="q4" class="tab-panel mt-6 space-y-6">
+      <header class="glass rounded-3xl p-6">
+        <div class="flex items-start gap-4">
+          <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-400/30">
+            <!-- Badge: vault -->
+            <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+              <rect x="5" y="6" width="30" height="28" rx="4" fill="none" stroke="#10b981" stroke-width="2.5"/>
+              <circle cx="20" cy="20" r="7" fill="none" stroke="#10b981" stroke-width="2.5"/>
+              <circle cx="20" cy="20" r="2" fill="#10b981"/>
+              <path d="M20 13 V10 M20 30 V27 M13 20 H10 M27 20 H30" stroke="#10b981" stroke-width="2"/>
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-emerald-300">Defense · Emerald</p>
+            <h2 class="text-2xl font-extrabold text-white">Quest 4: Passwords &amp; Hashing Magic</h2>
+          </div>
+        </div>
+        <div class="mt-6 grid gap-4 md:grid-cols-2">
+          <div>
+            <p class="text-sm font-semibold text-cyan-300">The Big Picture</p>
+            <p class="mt-2 text-slate-300">Good sites never store your real password. They store a <em>hash</em>: a scrambled fingerprint that is easy to compute but almost impossible to reverse. Length also matters more than strange symbols.</p>
+          </div>
+          <div class="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-4">
+            <p class="flex items-center gap-2 text-sm font-bold text-amber-300"><i data-lucide="lightbulb" class="h-4 w-4"></i> Real-World Analogy</p>
+            <p class="mt-2 text-sm text-slate-300">Hashing is a one-way blender. You can drop a strawberry in and get a smoothie every time, but you cannot unblend the smoothie back into the strawberry.</p>
+          </div>
+        </div>
+      </header>
+
+      <div class="glass rounded-3xl p-6">
+        <p class="text-sm font-semibold text-cyan-300">How It Works (Step-by-Step)</p>
+        <ol class="mt-4 grid gap-3 md:grid-cols-3">
+          <li class="rounded-2xl bg-white/[0.03] p-4"><span class="mono text-cyan-400">1</span> You create a password.</li>
+          <li class="rounded-2xl bg-white/[0.03] p-4"><span class="mono text-cyan-400">2</span> The site runs it through a hash function (SHA-256).</li>
+          <li class="rounded-2xl bg-white/[0.03] p-4"><span class="mono text-cyan-400">3</span> Only the hash is stored and compared at login.</li>
+        </ol>
+      </div>
+
+      <div class="glass rounded-3xl p-6">
+        <p class="text-sm font-semibold text-cyan-300">Interactive Sandbox</p>
+        <label class="mt-4 block text-xs uppercase tracking-widest text-slate-400" for="pwInput">Type any password</label>
+        <input id="pwInput" type="text" value="correct horse battery staple" class="mono mt-2 w-full rounded-xl border border-white/10 bg-[#060913] px-4 py-3 text-slate-100 outline-none focus:border-cyan-400" />
+
+        <div class="mt-5 grid gap-5 md:grid-cols-2">
+          <div class="rounded-2xl border border-white/10 bg-[#060913] p-4">
+            <p class="text-xs uppercase tracking-widest text-slate-400">Entropy strength</p>
+            <div class="mt-3 h-3 w-full overflow-hidden rounded-full bg-white/5">
+              <div id="entBar" class="bar-fill h-full w-0 rounded-full bg-rose-500"></div>
+            </div>
+            <p class="mt-2 text-sm text-slate-300">Bits of entropy: <span id="entBits" class="mono text-cyan-300">0</span></p>
+            <p class="mt-2 text-sm text-slate-300">Estimated crack time (offline, fast GPU): <span id="crackTime" class="mono text-amber-300">-</span></p>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-[#060913] p-4">
+            <p class="text-xs uppercase tracking-widest text-slate-400">SHA-256 hash (live, in your browser)</p>
+            <p id="hashOut" class="mono mt-3 break-all text-sm text-emerald-300">Type a password to see its hash.</p>
+            <p class="mt-3 text-xs text-slate-500">Nothing you type leaves this page.</p>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <button class="complete-quest rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-300 hover:bg-emerald-400/20 transition" data-quest="4">Mark Quest 4 Complete (+100 XP)</button>
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl border-emerald-400/20 p-6">
+        <p class="flex items-center gap-2 text-sm font-bold text-emerald-300"><i data-lucide="shield-check" class="h-4 w-4"></i> What You Just Learned</p>
+        <p class="mt-2 text-slate-300"><strong class="text-white">Defense rule:</strong> store only salted, slow password hashes (bcrypt, Argon2). Encourage long passphrases and a password manager.</p>
+        <p class="mt-2 text-slate-300"><strong class="text-white">Job skill:</strong> authentication engineering, cryptography fundamentals, security auditing.</p>
+        <p class="mt-4 text-xs uppercase tracking-widest text-slate-400">Next steps checklist</p>
+        <ul class="mt-2 grid gap-2 text-sm text-slate-300 md:grid-cols-2">
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Learn what a salt is and why it matters</li>
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Compare SHA-256 with bcrypt and Argon2</li>
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Turn on multi-factor authentication</li>
+          <li class="flex gap-2"><i data-lucide="check-square" class="h-4 w-4 text-emerald-400"></i> Use a password manager</li>
+        </ul>
+      </div>
+    </section>
   </main>
-</div>
 
-<script>
-// ================= State =================
-let currentTab = 'github';
-let currentQuery = 'torvalds';
-let currentUrl = '';
-let currentStatus = '';
-let currentLatency = 0;
-let currentJson = '';
-let viewMode = 'visual'; // visual | split | json
-let lastRequest = { tab: 'github', query: 'torvalds' };
-let recentSearches = [];
-
-// ================= Init =================
-document.addEventListener('DOMContentLoaded', () => {
-  lucide.createIcons();
-  loadSaved();
-  updateSavedBadge();
-  loadRecent();
-  fetchData(currentTab, currentQuery);
-
-  // Keyboard shortcuts
-  document.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-      e.preventDefault();
-      const input = document.getElementById('search-input');
-      input.focus();
-      input.select();
-    }
-    if (e.key === '/') {
-      e.preventDefault();
-      document.getElementById('search-input').focus();
-      document.getElementById('search-input').select();
-    }
-    if (e.key === 'Escape') {
-      closeDrawer();
-    }
-  });
-});
-
-// ================= Tab Switching =================
-function switchTab(tab, btn) {
-  currentTab = tab;
-  currentQuery = getDefaultQuery(tab);
-  
-  document.querySelectorAll('.tab-btn').forEach(b => {
-    b.classList.remove('active', 'text-cyan-400', 'border-cyan-500');
-    b.classList.add('text-gray-400', 'border-transparent');
-  });
-  if (btn) {
-    btn.classList.remove('text-gray-400', 'border-transparent');
-    btn.classList.add('active', 'text-cyan-400', 'border-cyan-500');
-  }
-
-  const input = document.getElementById('search-input');
-  const hints = {
-    github: 'Search GitHub username...',
-    weather: 'Search city for weather...',
-    countries: 'Search country name...',
-    crypto: 'Search coin (e.g. bitcoin)...'
-  };
-  input.placeholder = hints[tab];
-  renderQuickChips(tab);
-
-  document.getElementById('results-container').classList.add('hidden');
-  document.getElementById('error-state').classList.add('hidden');
-  document.getElementById('skeleton-container').classList.remove('hidden');
-  document.getElementById('telemetry-strip').classList.add('hidden');
-  document.getElementById('json-inspector').classList.add('hidden');
-
-  fetchData(tab, currentQuery);
-}
-
-function getDefaultQuery(tab) {
-  const defaults = {
-    github: 'torvalds',
-    weather: 'London',
-    countries: 'Canada',
-    crypto: 'bitcoin'
-  };
-  return defaults[tab];
-}
-
-function renderQuickChips(tab) {
-  const chips = {
-    github: ['torvalds', 'gaearon', 'sindresorhus', 'shadcn'],
-    weather: ['Tokyo', 'New York', 'London', 'Karachi'],
-    countries: ['Japan', 'Germany', 'Brazil', 'Canada'],
-    crypto: ['bitcoin', 'ethereum', 'solana', 'chainlink']
-  };
-  const container = document.getElementById('quick-chips');
-  container.innerHTML = chips[tab].map(q => `
-    <button class="chip" onclick="quickTry('${escapeJs(q)}')">${escapeHtml(q)}</button>
-  `).join('');
-}
-
-function quickTry(query) {
-  document.getElementById('search-input').value = query;
-  currentQuery = query;
-  lastRequest = { tab: currentTab, query: currentQuery };
-  addRecent(query);
-  document.getElementById('results-container').classList.add('hidden');
-  document.getElementById('error-state').classList.add('hidden');
-  document.getElementById('skeleton-container').classList.remove('hidden');
-  document.getElementById('telemetry-strip').classList.add('hidden');
-  document.getElementById('json-inspector').classList.add('hidden');
-  fetchData(currentTab, currentQuery);
-}
-
-// ================= Recent Searches =================
-function loadRecent() {
-  try {
-    const raw = localStorage.getItem('pulseapi_recent');
-    recentSearches = raw ? JSON.parse(raw) : [];
-  } catch { recentSearches = []; }
-  renderRecent();
-}
-
-function addRecent(query) {
-  recentSearches = recentSearches.filter(q => q !== query);
-  recentSearches.unshift(query);
-  if (recentSearches.length > 5) recentSearches.pop();
-  try { localStorage.setItem('pulseapi_recent', JSON.stringify(recentSearches)); } catch {}
-  renderRecent();
-}
-
-function renderRecent() {
-  // Rendered inline in search area via a small dropdown could be added;
-  // here we expose it for the drawer or a future UI. Kept minimal.
-}
-
-// ================= Search =================
-function handleSearch() {
-  const val = document.getElementById('search-input').value.trim();
-  if (!val) return;
-  currentQuery = val;
-  lastRequest = { tab: currentTab, query: currentQuery };
-  addRecent(val);
-  
-  document.getElementById('results-container').classList.add('hidden');
-  document.getElementById('error-state').classList.add('hidden');
-  document.getElementById('skeleton-container').classList.remove('hidden');
-  document.getElementById('telemetry-strip').classList.add('hidden');
-  document.getElementById('json-inspector').classList.add('hidden');
-
-  fetchData(currentTab, currentQuery);
-}
-
-// ================= Data Fetching =================
-async function fetchData(tab, query) {
-  const start = performance.now();
-  let url = '';
-  let data = null;
-  let error = null;
-  let statusText = '200 OK';
-  let statusClass = 'status-200';
-
-  try {
-    switch (tab) {
-      case 'github':
-        url = `https://api.github.com/users/${encodeURIComponent(query)}`;
-        data = await fetchJson(url);
-        const reposUrl = `https://api.github.com/users/${encodeURIComponent(query)}/repos?sort=stars&per_page=6`;
-        data.repos = await fetchJson(reposUrl);
-        break;
-      case 'weather': {
-        const geo = await fetchJson(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1`);
-        if (!geo.results || geo.results.length === 0) throw new Error('City not found');
-        const loc = geo.results[0];
-        const weather = await fetchJson(
-          `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,windspeed_10m,weathercode&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=auto`
-        );
-        data = { location: loc, weather };
-        break;
-      }
-      case 'countries':
-        url = `https://restcountries.com/v3.1/name/${encodeURIComponent(query)}?fullText=true`;
-        data = await fetchJson(url);
-        break;
-      case 'crypto':
-        url = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${encodeURIComponent(query)}&order=market_cap_desc&per_page=1&sparkline=false`;
-        data = await fetchJson(url);
-        if (!data || data.length === 0) throw new Error('Coin not found');
-        data = data[0];
-        break;
-    }
-  } catch (err) {
-    error = err;
-    const msg = err.message || '';
-    if (msg.includes('404') || msg.includes('not found') || msg.includes('Not Found')) {
-      statusText = '404 Not Found';
-      statusClass = 'status-404';
-    } else if (msg.includes('429') || msg.includes('rate limit')) {
-      statusText = '429 Rate Limited';
-      statusClass = 'status-404';
-    } else if (msg.includes('Failed to fetch') || msg.includes('network')) {
-      statusText = 'Network Error';
-      statusClass = 'status-404';
-    } else {
-      statusText = '500 Error';
-      statusClass = 'status-500';
-    }
-  }
-
-  const end = performance.now();
-  currentLatency = Math.round(end - start);
-  currentUrl = url;
-  currentStatus = statusText;
-  currentJson = data || { error: error ? error.message : 'Unknown error' };
-
-  // Update telemetry
-  const telemetry = document.getElementById('telemetry-strip');
-  document.getElementById('telemetry-url').textContent = url || 'N/A';
-  document.getElementById('telemetry-status').textContent = statusText;
-  document.getElementById('telemetry-status').className = `status-pill ${statusClass} font-bold`;
-  document.getElementById('telemetry-latency').textContent = currentLatency + ' ms';
-  telemetry.classList.remove('hidden');
-
-  // Render
-  document.getElementById('skeleton-container').classList.add('hidden');
-  if (error) {
-    document.getElementById('error-state').classList.remove('hidden');
-    document.getElementById('results-container').classList.add('hidden');
-    document.getElementById('error-title').textContent = statusText;
-    document.getElementById('error-message').textContent = error.message || 'Something went wrong';
-  } else {
-    document.getElementById('error-state').classList.add('hidden');
-    document.getElementById('results-container').classList.remove('hidden');
-    renderResults(tab, data);
-  }
-
-  // JSON inspector
-  if (viewMode === 'json' || (viewMode === 'split' && document.getElementById('json-inspector').classList.contains('hidden') === false)) {
-    renderJson(currentJson);
-  }
-  updateViewModeUI();
-}
-
-async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-  return await res.json();
-}
-
-function retryLastRequest() {
-  fetchData(lastRequest.tab, lastRequest.query);
-}
-
-// ================= View Mode =================
-function setViewMode(mode, btn) {
-  viewMode = mode;
-  document.querySelectorAll('.segment-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  updateViewModeUI();
-}
-
-function toggleViewMode() {
-  const modes = ['visual', 'split', 'json'];
-  const idx = modes.indexOf(viewMode);
-  const next = modes[(idx + 1) % modes.length];
-  setViewMode(next);
-}
-
-function updateViewModeUI() {
-  const results = document.getElementById('results-container');
-  const inspector = document.getElementById('json-inspector');
-  if (viewMode === 'visual') {
-    results.classList.remove('hidden');
-    inspector.classList.add('hidden');
-  } else if (viewMode === 'split') {
-    results.classList.remove('hidden');
-    inspector.classList.remove('hidden');
-    renderJson(currentJson);
-  } else if (viewMode === 'json') {
-    results.classList.add('hidden');
-    inspector.classList.remove('hidden');
-    renderJson(currentJson);
-  }
-}
-
-// ================= Renderers =================
-function renderResults(tab, data) {
-  const container = document.getElementById('results-container');
-  container.innerHTML = '';
-  if (tab === 'github') renderGitHub(container, data);
-  else if (tab === 'weather') renderWeather(container, data);
-  else if (tab === 'countries') renderCountries(container, data);
-  else if (tab === 'crypto') renderCrypto(container, data);
-  updateViewModeUI();
-}
-
-function langDot(language) {
-  const map = { JavaScript: 'lang-js', TypeScript: 'lang-ts', Python: 'lang-py', Rust: 'lang-rust', Go: 'lang-go' };
-  const cls = map[language] || 'lang-other';
-  return `<span class="lang-dot ${cls}" title="${escapeHtml(language || 'Unknown')}"></span>`;
-}
-
-function renderGitHub(container, data) {
-  const repos = data.repos || [];
-  container.innerHTML = `
-    <div class="grid lg:grid-cols-12 gap-8">
-      <!-- Profile Card -->
-      <div class="lg:col-span-4">
-        <div class="glass-panel p-8 hover-lift">
-          <div class="flex flex-col items-center text-center mb-8">
-            <img src="${data.avatar_url || 'https://via.placeholder.com/120'}" alt="Avatar" class="w-32 h-32 rounded-full border border-cyan-500/20 mb-6 shadow-[0_0_24px_rgba(6,182,212,0.15)]">
-            <h2 class="text-2xl font-bold text-white tracking-tight">${data.name || data.login}</h2>
-            <p class="text-gray-400 text-sm mt-1 font-mono">@${data.login}</p>
-            ${data.bio ? `<p class="text-gray-300 mt-4 leading-relaxed text-sm">${escapeHtml(data.bio)}</p>` : ''}
-          </div>
-          <div class="grid grid-cols-3 gap-4 mb-6">
-            <div class="p-4 bg-white/5 rounded-xl border border-border">
-              <div class="text-xs text-gray-500 uppercase font-semibold tracking-wider">Followers</div>
-              <div class="text-lg font-mono font-bold text-white tabular-nums">${data.followers}</div>
-            </div>
-            <div class="p-4 bg-white/5 rounded-xl border border-border">
-              <div class="text-xs text-gray-500 uppercase font-semibold tracking-wider">Following</div>
-              <div class="text-lg font-mono font-bold text-white tabular-nums">${data.following}</div>
-            </div>
-            <div class="p-4 bg-white/5 rounded-xl border border-border">
-              <div class="text-xs text-gray-500 uppercase font-semibold tracking-wider">Public Repos</div>
-              <div class="text-lg font-mono font-bold text-white tabular-nums">${data.public_repos}</div>
-            </div>
-          </div>
-          <div class="flex gap-3">
-            ${data.html_url ? `<a href="${data.html_url}" target="_blank" rel="noopener" class="flex-1 py-3.5 bg-cyan-600 hover:bg-cyan-500 rounded-xl text-xs font-semibold text-white text-center transition-colors shadow-[0_0_16px_rgba(6,182,212,0.2)]">View on GitHub ↗</a>` : ''}
-            <button onclick="saveItem('github', '${escapeJs(data.login)}', '${escapeJs(data.avatar_url)}', '${escapeJs(data.bio || '')}')" class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 border border-border text-gray-300 hover:text-white flex items-center justify-center transition-colors" title="Save">
-              <i data-lucide="bookmark" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Repos -->
-      <div class="lg:col-span-8">
-        <div class="flex items-center justify-between mb-6">
-          <h3 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">Top Repositories</h3>
-          <span class="text-xs text-gray-500 font-mono tabular-nums">${repos.length} repos</span>
-        </div>
-        <div class="repo-grid">
-          ${repos.map(repo => {
-            const langCls = { JavaScript: 'lang-js', TypeScript: 'lang-ts', Python: 'lang-py', Rust: 'lang-rust', Go: 'lang-go' }[repo.language] || 'lang-other';
-            return `
-            <div class="glass-panel p-6 hover-lift group">
-              <div class="flex justify-between items-start mb-3">
-                <h4 class="text-sm font-bold text-white group-hover:text-cyan-400 transition-colors">${escapeHtml(repo.name)}</h4>
-                <a href="${repo.html_url}" target="_blank" rel="noopener" class="text-gray-500 hover:text-cyan-400 transition-colors" title="Open">
-                  <i data-lucide="external-link" class="w-3 h-3"></i>
-                </a>
-              </div>
-              ${repo.description ? `<p class="text-xs text-gray-400 mb-4 line-clamp-2 leading-snug">${escapeHtml(repo.description)}</p>` : ''}
-              <div class="flex items-center gap-2 mb-4">
-                ${repo.language ? `<span class="text-xs px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-300 font-mono">${escapeHtml(repo.language)} <span class="lang-dot ${langCls}"></span></span>` : ''}
-                <span class="text-xs text-gray-500 font-mono tabular-nums"><i data-lucide="star" class="w-3 h-3 fill-current mr-1.5"></i>${repo.stargazers_count}</span>
-                <span class="text-xs text-gray-500 font-mono tabular-nums"><i data-lucide="code-2" class="w-3 h-3 fill-current mr-1.5"></i>${(repo.size / 1024).toFixed(1)} MB</span>
-                <span class="text-xs text-gray-500 font-mono tabular-nums"><i data-lucide="git-branch" class="w-3 h-3 fill-current mr-1.5"></i>${repo.forks_count}</span>
-              </div>
-              <div class="flex gap-2">
-                <button onclick="saveItem('githubRepo', '${escapeJs(repo.full_name)}', '${escapeJs(repo.html_url)}', '${escapeJs(repo.description || '')}')" class="flex-1 py-2 bg-white/5 hover:bg-white/10 border border-border rounded-xl text-xs text-gray-300 hover:text-white transition-colors">Save</button>
-                <a href="${repo.html_url}" target="_blank" rel="noopener" class="flex-1 py-2 bg-cyan-600/10 hover:bg-cyan-600/20 border border-cyan-500/20 rounded-xl text-xs text-cyan-400 hover:text-cyan-300 transition-colors text-center">View</a>
-              </div>
-            </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
+  <!-- GLOSSARY DRAWER -->
+  <div id="drawerOverlay" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm"></div>
+  <aside id="drawer" class="drawer fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-white/10 bg-[#0b1224] shadow-2xl">
+    <div class="flex items-center justify-between border-b border-white/10 p-5">
+      <p class="text-lg font-extrabold text-white">Glossary &amp; Study Guide</p>
+      <button id="closeGlossary" class="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button>
     </div>
-  `;
-  lucide.createIcons();
-}
-
-function getWeatherEmoji(code) {
-  const map = {
-    0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️',
-    45: '🌫️', 48: '🌫️',
-    51: '🌧️', 53: '🌧️', 55: '🌧️',
-    56: '🌨️', 57: '🌨️',
-    61: '🌦️', 63: '🌧️', 65: '🌧️',
-    66: '🌨️', 67: '🌨️',
-    71: '🌨️', 73: '🌨️', 75: '🌨️',
-    77: '🌨️',
-    80: '🌦️', 81: '🌧️', 82: '🌧️',
-    85: '🌨️', 86: '🌨️',
-    95: '⛈️', 96: '⛈️', 99: '⛈️'
-  };
-  return map[code] || '🌡️';
-}
-
-function renderWeather(container, data) {
-  const { location, weather } = data;
-  const current = weather.current;
-  const daily = weather.daily;
-  const code = current.weathercode;
-  
-  container.innerHTML = `
-    <div class="grid lg:grid-cols-12 gap-8">
-      <!-- Current Weather -->
-      <div class="lg:col-span-6">
-        <div class="glass-panel p-8 hover-lift">
-          <div class="flex items-center justify-between mb-8">
-            <div>
-              <h2 class="text-2xl font-bold text-white tracking-tight">${escapeHtml(location.name)}</h2>
-              <p class="text-gray-400 text-sm font-mono">${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}</p>
-            </div>
-            <div class="text-6xl">${getWeatherEmoji(code)}</div>
-          </div>
-          <div class="text-7xl font-mono font-bold text-white tabular-nums mb-2">${current.temperature_2m}°C</div>
-          <div class="flex items-center gap-6 text-gray-300 text-sm">
-            <span class="flex items-center gap-2"><i data-lucide="wind" class="w-4 h-4"></i> ${current.windspeed_10m} km/h</span>
-            <span class="flex items-center gap-2"><i data-lucide="droplets" class="w-4 h-4"></i> Humidity</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Forecast -->
-      <div class="lg:col-span-6">
-        <div class="glass-panel p-8 hover-lift">
-          <h3 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-6">5-Day Forecast</h3>
-          <div class="forecast-strip">
-            ${daily.time.map((date, i) => {
-              const dayName = new Date(date).toLocaleDateString(undefined, { weekday: 'short' });
-              return `
-                <div class="forecast-day glass-panel p-4">
-                  <div class="text-xs text-gray-500 mb-2 font-mono">${dayName}</div>
-                  <div class="text-3xl mb-2">${getWeatherEmoji(daily.weathercode[i])}</div>
-                  <div class="text-sm font-mono text-white tabular-nums">${daily.temperature_2m_max[i]}°</div>
-                  <div class="text-xs text-gray-500 mt-1">${daily.temperature_2m_min[i]}°</div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      </div>
+    <div class="flex gap-2 p-4">
+      <button class="gtab rounded-xl bg-cyan-400/15 px-4 py-2 text-sm font-bold text-cyan-300" data-gtab="dict">Dictionary</button>
+      <button class="gtab rounded-xl px-4 py-2 text-sm font-bold text-slate-400 hover:text-white" data-gtab="road">Study Roadmap</button>
     </div>
-  `;
-  lucide.createIcons();
-}
-
-function renderCountries(container, data) {
-  const c = data[0];
-  const currencies = c.currencies ? Object.values(c.currencies).map(c => c.name).join(', ') : 'N/A';
-  const languages = c.languages ? Object.values(c.languages).join(', ') : 'N/A';
-  
-  container.innerHTML = `
-    <div class="grid lg:grid-cols-12 gap-8">
-      <!-- Flag -->
-      <div class="lg:col-span-4">
-        <div class="glass-panel p-8 hover-lift text-center">
-          <img src="${c.flags?.png || ''}" alt="Flag" class="w-full h-64 object-cover rounded-xl mb-6 border border-white/10 shadow-lg">
-          <h2 class="text-2xl font-bold text-white tracking-tight">${c.name.common}</h2>
-          <p class="text-gray-400 text-sm">${c.name.official}</p>
-          <div class="mt-8">
-            <a href="${c.maps?.googleMaps || '#'}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-4 py-3 bg-cyan-600/10 hover:bg-cyan-600/20 border border-cyan-500/20 rounded-xl text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors">
-              <i data-lucide="map-pin" class="w-3 h-3"></i> View on Google Maps
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Details -->
-      <div class="lg:col-span-8">
-        <div class="glass-panel p-8 hover-lift">
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <div class="p-4 bg-white/5 rounded-xl border border-border">
-              <div class="text-xs text-gray-500 uppercase font-semibold tracking-wider">Capital</div>
-              <div class="text-sm font-mono text-white tabular-nums">${c.capital?.[0] || 'N/A'}</div>
-            </div>
-            <div class="p-4 bg-white/5 rounded-xl border border-border">
-              <div class="text-xs text-gray-500 uppercase font-semibold tracking-wider">Region</div>
-              <div class="text-sm font-mono text-white tabular-nums">${c.region}</div>
-            </div>
-            <div class="p-4 bg-white/5 rounded-xl border border-border">
-              <div class="text-xs text-gray-500 uppercase font-semibold tracking-wider">Population</div>
-              <div class="text-sm font-mono text-white tabular-nums">${c.population.toLocaleString()}</div>
-            </div>
-            <div class="p-4 bg-white/5 rounded-xl border border-border">
-              <div class="text-xs text-gray-500 uppercase font-semibold tracking-wider">Area</div>
-              <div class="text-sm font-mono text-white tabular-nums">${c.area?.toLocaleString() || 'N/A'} km²</div>
-            </div>
-          </div>
-          <div class="space-y-3">
-            <div class="flex justify-between items-center p-4 bg-white/5 rounded-xl border border-border">
-              <span class="text-sm text-gray-400">Currencies</span>
-              <span class="text-sm font-mono text-white tabular-nums">${escapeHtml(currencies)}</span>
-            </div>
-            <div class="flex justify-between items-center p-4 bg-white/5 rounded-xl border border-border">
-              <span class="text-sm text-gray-400">Languages</span>
-              <span class="text-sm font-mono text-white tabular-nums">${escapeHtml(languages)}</span>
-            </div>
-            <div class="flex justify-between items-center p-4 bg-white/5 rounded-xl border border-border">
-              <span class="text-sm text-gray-400">Timezones</span>
-              <span class="text-sm font-mono text-white tabular-nums">${c.timezones?.join(', ') || 'N/A'}</span>
-            </div>
-          </div>
-          <div class="mt-8">
-            <button onclick="saveItem('country', '${escapeJs(c.name.common)}', '${escapeJs(c.flags?.png || '')}', '${escapeJs(c.capital?.[0] || '')}')" class="w-full py-3.5 bg-cyan-600 hover:bg-cyan-500 rounded-xl text-sm font-semibold text-white transition-colors shadow-[0_0_16px_rgba(6,182,212,0.2)]">Save Country</button>
-          </div>
-        </div>
-      </div>
+    <div class="flex-1 space-y-3 overflow-y-auto px-5 pb-8">
+      <div id="gDict" class="space-y-3"></div>
+      <div id="gRoad" class="hidden space-y-3"></div>
     </div>
-  `;
-  lucide.createIcons();
-}
+  </aside>
 
-function renderCrypto(container, data) {
-  const change = data.price_change_percentage_24h || 0;
-  const isPositive = change >= 0;
-  const changeClass = isPositive ? 'text-emerald-400 bg-emerald-500/10' : 'text-rose-400 bg-rose-500/10';
-  const changeSign = isPositive ? '+' : '';
-  
-  // Calculate position of current price between low and high
-  const low = data.low_24h || 0;
-  const high = data.high_24h || 0;
-  const current = data.current_price || 0;
-  let pct = 50;
-  if (high > low) pct = ((current - low) / (high - low)) * 100;
-  pct = Math.max(0, Math.min(100, pct));
-  
-  container.innerHTML = `
-    <div class="grid lg:grid-cols-12 gap-8">
-      <!-- Main Card -->
-      <div class="lg:col-span-6">
-        <div class="glass-panel p-8 hover-lift">
-          <div class="flex items-center gap-4 mb-8">
-            <img src="${data.image}" alt="${data.name}" class="w-12 h-12 rounded-full shadow-lg">
-            <div>
-              <h2 class="text-xl font-bold text-white tracking-tight">${data.name}</h2>
-              <p class="text-gray-400 text-sm font-mono uppercase">${data.symbol}</p>
-            </div>
-          </div>
-          <div class="text-5xl font-mono font-bold text-white tabular-nums mb-2">$${data.current_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-          <div class="flex items-center gap-2 mb-8">
-            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${changeClass}">${changeSign}${change.toFixed(2)}%</span>
-            <span class="text-sm text-gray-500 font-mono">24h Change</span>
-          </div>
-          <div class="space-y-4">
-            <div class="flex justify-between p-4 bg-white/5 rounded-xl border border-border">
-              <span class="text-sm text-gray-400">Market Cap</span>
-              <span class="text-sm font-mono text-white tabular-nums">$${data.market_cap?.toLocaleString() || 'N/A'}</span>
-            </div>
-            <div class="flex justify-between p-4 bg-white/5 rounded-xl border border-border">
-              <span class="text-sm text-gray-400">24h High</span>
-              <span class="text-sm font-mono text-emerald-400 tabular-nums">$${data.high_24h?.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2}) || 'N/A'}</span>
-            </div>
-            <div class="flex justify-between p-4 bg-white/5 rounded-xl border border-border">
-              <span class="text-sm text-gray-400">24h Low</span>
-              <span class="text-sm font-mono text-rose-400 tabular-nums">$${data.low_24h?.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2}) || 'N/A'}</span>
-            </div>
-          </div>
-          <div class="mt-8">
-            <div class="text-xs text-gray-500 mb-2 font-mono">24h Price Range</div>
-            <div class="crypto-range mb-2">
-              <div class="crypto-range-fill" style="width: 100%; left: ${pct}%; transform: translateX(-${pct}%);"></div>
-            </div>
-            <div class="flex justify-between text-xs text-gray-500 font-mono tabular-nums">
-              <span>$${data.low_24h?.toLocaleString() || 'N/A'}</span>
-              <span>$${data.high_24h?.toLocaleString() || 'N/A'}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+  <!-- TOAST -->
+  <div id="toast" class="toast fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-2xl border border-emerald-400/40 bg-[#0b1224] px-5 py-3 shadow-2xl">
+    <p class="flex items-center gap-2 font-bold text-emerald-300"><i data-lucide="trophy" class="h-5 w-5"></i> <span id="toastText">+XP</span></p>
+  </div>
 
-      <!-- Mini Stats -->
-      <div class="lg:col-span-6">
-        <div class="glass-panel p-8 hover-lift">
-          <h3 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-6">Market Data</h3>
-          <div class="space-y-4">
-            <div class="flex justify-between p-4 bg-white/5 rounded-xl border border-border">
-              <span class="text-sm text-gray-400">Volume (24h)</span>
-              <span class="text-sm font-mono text-white tabular-nums">$${data.total_volume?.toLocaleString() || 'N/A'}</span>
-            </div>
-            <div class="flex justify-between p-4 bg-white/5 rounded-xl border border-border">
-              <span class="text-sm text-gray-400">Circulating Supply</span>
-              <span class="text-sm font-mono text-white tabular-nums">${data.circulating_supply?.toLocaleString() || 'N/A'}</span>
-            </div>
-            <div class="flex justify-between p-4 bg-white/5 rounded-xl border border-border">
-              <span class="text-sm text-gray-400">Rank</span>
-              <span class="text-sm font-mono text-white tabular-nums">#${data.market_cap_rank || 'N/A'}</span>
-            </div>
-          </div>
-          <div class="mt-8">
-            <button onclick="saveItem('crypto', '${escapeJs(data.name)}', '${escapeJs(data.image)}', '$${data.current_price}')" class="w-full py-3.5 bg-cyan-600 hover:bg-cyan-500 rounded-xl text-sm font-semibold text-white transition-colors shadow-[0_0_16px_rgba(6,182,212,0.2)]">Save Coin</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-  lucide.createIcons();
-}
-
-// ================= JSON Inspector =================
-function renderJson(data) {
-  const content = document.getElementById('json-content');
-  const size = document.getElementById('json-size');
-  const formatted = JSON.stringify(data, null, 2);
-  size.textContent = `${formatted.length} bytes`;
-  content.innerHTML = syntaxHighlight(formatted);
-  lucide.createIcons();
-}
-
-function syntaxHighlight(json) {
-  json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)/g, function (match) {
-    let cls = 'json-number';
-    if (/^"/.test(match)) {
-      cls = /:$/.test(match) ? 'json-key' : 'json-string';
-    } else if (/true|false/.test(match)) {
-      cls = 'json-boolean';
-    } else if (/null/.test(match)) {
-      cls = 'json-null';
-    }
-    return '<span class="' + cls + '">' + match + '</span>';
-  });
-}
-
-// ================= Copy / Toast =================
-function copyUrl() {
-  if (!currentUrl) return;
-  navigator.clipboard.writeText(currentUrl).then(() => {
-    showToast('Endpoint URL copied to clipboard');
-  });
-}
-
-function copyJson() {
-  if (!currentJson) return;
-  navigator.clipboard.writeText(JSON.stringify(currentJson, null, 2)).then(() => {
-    showToast('JSON copied to clipboard');
-  });
-}
-
-function showToast(message, type = 'success') {
-  const container = document.getElementById('toast-container');
-  const toast = document.createElement('div');
-  toast.className = `toast ${type === 'error' ? 'toast-rose' : ''}`;
-  toast.innerHTML = `
-    <i data-lucide="${type === 'success' ? 'check-circle' : 'alert-circle'}" class="w-4 h-4 ${type === 'success' ? 'text-emerald-400' : 'text-rose-400'}"></i>
-    <span class="text-sm">${escapeHtml(message)}</span>
-  `;
-  container.appendChild(toast);
-  lucide.createIcons();
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    setTimeout(() => toast.remove(), 300);
-  }, 2500);
-}
-
-// ================= Saved / Drawer =================
-function toggleDrawer() {
-  const drawer = document.getElementById('saved-drawer');
-  const overlay = document.getElementById('drawer-overlay');
-  const isOpen = drawer.classList.contains('open');
-  if (isOpen) {
-    drawer.classList.remove('open');
-    overlay.classList.remove('visible');
-  } else {
-    drawer.classList.add('open');
-    overlay.classList.add('visible');
-    renderSavedList();
-  }
-}
-
-function closeDrawer() {
-  document.getElementById('saved-drawer').classList.remove('open');
-  document.getElementById('drawer-overlay').classList.remove('visible');
-}
-
-function loadSaved() {
-  try {
-    const raw = localStorage.getItem('pulseapi_saved');
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveItems(items) {
-  localStorage.setItem('pulseapi_saved', JSON.stringify(items));
-  updateSavedBadge();
-}
-
-function updateSavedBadge() {
-  const items = loadSaved();
-  const badge = document.getElementById('saved-badge');
-  if (items.length > 0) {
-    badge.classList.remove('hidden');
-  } else {
-    badge.classList.add('hidden');
-  }
-}
-
-function saveItem(type, name, image, meta) {
-  const items = loadSaved();
-  const exists = items.find(i => i.type === type && i.name === name);
-  if (exists) {
-    showToast('Already bookmarked', 'info');
-    return;
-  }
-  items.push({ type, name, image, meta, savedAt: Date.now() });
-  saveItems(items);
-  showToast(`${name} bookmarked`);
-}
-
-function renderSavedList() {
-  const container = document.getElementById('saved-list');
-  const items = loadSaved();
-  if (items.length === 0) {
-    container.innerHTML = `
-      <div class="text-center py-10 text-gray-500 text-sm">
-        <i data-lucide="clock" class="w-8 h-8 mx-auto mb-2 opacity-30"></i>
-        <p class="font-medium">No bookmarks yet</p>
-        <p class="text-xs mt-1">Save results to compare later</p>
-      </div>
-    `;
-    lucide.createIcons();
-    return;
-  }
-  container.innerHTML = items.map((item, idx) => `
-    <div class="glass-panel p-4 mb-4 hover-lift cursor-pointer" onclick="loadSavedItem(${idx})">
-      <div class="flex items-center gap-3">
-        ${item.image ? `<img src="${item.image}" class="w-10 h-10 rounded-lg object-cover border border-white/10" alt="">` : `<div class="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-gray-500"><i data-lucide="package" class="w-4 h-4"></i></div>`}
-        <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium text-white truncate">${escapeHtml(item.name)}</div>
-          <div class="text-xs text-gray-500 truncate">${item.type}</div>
-          ${item.meta ? `<div class="text-xs text-gray-400 truncate mt-1">${escapeHtml(item.meta)}</div>` : ''}
-        </div>
-        <button onclick="event.stopPropagation(); removeSavedItem(${idx})" class="text-gray-500 hover:text-rose-400 transition-colors">
-          <i data-lucide="trash-2" class="w-3 h-3"></i>
-        </button>
-      </div>
-    </div>
-  `).join('');
-  lucide.createIcons();
-}
-
-function loadSavedItem(idx) {
-  const items = loadSaved();
-  const item = items[idx];
-  closeDrawer();
-  
-  let tab = currentTab;
-  if (item.type === 'github' || item.type === 'githubRepo') tab = 'github';
-  else if (item.type === 'country') tab = 'countries';
-  else if (item.type === 'crypto') tab = 'crypto';
-  
-  const btn = document.querySelector(`[data-tab="${tab}"]`);
-  switchTab(tab, btn);
-  document.getElementById('search-input').value = item.name;
-  currentQuery = item.name;
-  lastRequest = { tab, query: currentQuery };
-  fetchData(tab, currentQuery);
-}
-
-function removeSavedItem(idx) {
-  const items = loadSaved();
-  items.splice(idx, 1);
-  saveItems(items);
-  renderSavedList();
-  updateSavedBadge();
-  showToast('Removed from bookmarks');
-}
-
-function clearSaved() {
-  if (!confirm('Clear all bookmarks?')) return;
-  saveItems([]);
-  renderSavedList();
-  updateSavedBadge();
-  showToast('All bookmarks cleared');
-}
-
-// ================= Utilities =================
-function escapeHtml(text) {
-  if (!text) return '';
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
-
-function escapeJs(str) {
-  return String(str).replace(/\\/g, '\\\\').replace(/'/g, '\\\'').replace(/\n/g, '\\n');
-}
-</script>
+  <script src="js/app.js"></script>
 </body>
 </html>
